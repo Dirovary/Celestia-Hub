@@ -987,7 +987,7 @@ body::before{
               <span>Предложить модуль</span>
             </a>
           </div>
-          <p class="contribution-note">Свой модуль? Откройте шаблон, дополните код и предложите изменения через <strong>GitHub Pull Request</strong>.</p>
+          <p class="contribution-note">Свой модуль? Откройте шаблон, дополните код и предложите изменения через <strong>GitHub Issue</strong>.</p>
           <div class="chips" id="tagChips" hidden></div>
         </div>
         <div class="modules-grid" id="modulesGrid"></div>
@@ -1092,7 +1092,7 @@ body::before{
                   </svg>
                   <span>Предложить модуль</span>
                 </a>
-                <span class="contribution-hint">GitHub откроет новый файл в <code class="inline-code">modules/</code> с этим шаблоном.</span>
+                <span class="contribution-hint">GitHub откроет создание заявки с шаблоном модуля. Замените данные и добавьте свой код перед отправкой.</span>
               </div>
 
               <div class="code-block">
@@ -2036,11 +2036,38 @@ const DEFAULT_REPO = 'Celestia-Hub';
     ''
   ].join('\n');
 
-  /* ============================================================
-     PROPOSE MODULE → NEW FILE → GITHUB PULL REQUEST
+    /* ============================================================
+     PROPOSE MODULE → PREFILLED GITHUB ISSUE
      ============================================================ */
+
+  var ISSUE_MODULE_TITLE = '[Модуль] Название вашего модуля';
+
+  var ISSUE_MODULE_BODY = [
+    '### Данные модуля',
+    '* **Имя файла:** `my_module.py`',
+    '',
+    '### Исходный код (`.py`)',
+    '```python',
+    'from pyrogram import Client, filters',
+    '',
+    '# Название: Название вашего модуля',
+    '# Автор: Ваш ник',
+    '# Версия: 1.0.0',
+    '# Описание: Краткое описание того, что делает модуль',
+    '# Команды: .cmd1, .cmd2',
+    '# Теги: утилиты',
+    '',
+    '# Вставьте код вашего модуля ниже:',
+    '',
+    '```'
+  ].join('\n');
+
   function getContributionContext() {
+    // На *.github.io используем OWNER/REPO из адреса сайта.
+    // Локально и на других доменах getGithubContext() возвращает
+    // DEFAULT_OWNER и DEFAULT_REPO.
     var ctx = getGithubContext();
+
     return {
       owner: ctx && ctx.owner ? ctx.owner : DEFAULT_OWNER,
       repo: ctx && ctx.repo ? ctx.repo : DEFAULT_REPO
@@ -2050,14 +2077,14 @@ const DEFAULT_REPO = 'Celestia-Hub';
   function buildProposeModuleUrl() {
     var ctx = getContributionContext();
 
-    // GitHub accepts filename and prefilled file contents as query parameters.
-    // Keep the path segment unencoded; encode each query value separately.
+    // encodeURIComponent корректно кодирует кириллицу, переносы строк,
+    // обратные кавычки и остальные специальные символы Markdown.
     return 'https://github.com/' +
       encodeURIComponent(ctx.owner) + '/' +
       encodeURIComponent(ctx.repo) +
-      '/new/main/modules' +
-      '?filename=' + encodeURIComponent('my_module.py') +
-      '&value=' + encodeURIComponent(TEMPLATE_CODE);
+      '/issues/new' +
+      '?title=' + encodeURIComponent(ISSUE_MODULE_TITLE) +
+      '&body=' + encodeURIComponent(ISSUE_MODULE_BODY);
   }
 
   function initProposeButtons() {
@@ -2065,10 +2092,22 @@ const DEFAULT_REPO = 'Celestia-Hub';
       var link = document.getElementById(id);
       if (!link) return;
 
-      // Set the encoded template before the user can activate the link.
-      link.href = buildProposeModuleUrl();
+      // Формируем ссылку при клике, сохраняя открытие в новой вкладке
+      // через нативное поведение <a target="_blank">.
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      link.title = 'Создать заявку на добавление модуля через GitHub Issue';
+      link.setAttribute(
+        'aria-label',
+        'Предложить модуль — создать заявку GitHub Issue с шаблоном'
+      );
+
+      link.addEventListener('click', function () {
+        link.href = buildProposeModuleUrl();
+      });
+
+      // Актуальная ссылка также доступна до первого клика.
+      link.href = buildProposeModuleUrl();
     });
   }
 
